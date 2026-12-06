@@ -59,6 +59,62 @@ module Selenium
         expect(driver.title).to eq('Testing Javascript')
       end
 
+      it 'waits for the page a clicked link goes to' do
+        driver.navigate.to url_for('page_with_link_to_slow_loading_page.html')
+        driver.find_element(id: 'link-to-slow-loading-page').click
+
+        expect(driver.find_element(tag_name: 'body').text).to eq('Slept for 5')
+      end
+
+      it 'waits for the page when a clicked link turns into a download' do
+        driver.navigate.to url_for('xhtmlTest.html')
+        driver.execute_script("document.getElementById('linkId').href = 'attachment'")
+        driver.find_element(id: 'linkId').click
+
+        expect(driver.title).to eq('XHTML Test Page')
+      end
+
+      it 'follows a page that replaces its navigation while it loads' do
+        driver.navigate.to url_for('redirectWhileLoading')
+
+        expect(driver.current_url).to eq(url_for('sleep?time=1'))
+        expect(driver.find_element(tag_name: 'body').text).to eq('Slept for 1')
+      end
+
+      it 'navigates to a fragment of the current page' do
+        driver.navigate.to url_for('formPage.html')
+        driver.navigate.to url_for('formPage.html#checky')
+
+        expect(driver.current_url).to eq(url_for('formPage.html#checky'))
+      end
+
+      it 'returns when the page turns into a download',
+         skip_if: {browser: :firefox, reason: 'geckodriver waits for the page load timeout'} do
+        driver.navigate.to url_for('formPage.html')
+        driver.navigate.to url_for('attachment')
+
+        expect(driver.title).to eq('We Leave From Here')
+      end
+
+      describe 'page load strategy' do
+        it 'reports normal when none was given' do
+          expect(driver.capabilities.page_load_strategy).to eq('normal')
+        end
+
+        it 'reports the one it was given' do
+          driver = local_driver(page_load_strategy: :eager)
+
+          expect(driver.capabilities.page_load_strategy).to eq('eager')
+        end
+
+        it 'does not wait for images with eager' do
+          driver = local_driver(page_load_strategy: :eager)
+          driver.navigate.to url_for('slowImage?time=3')
+
+          expect(driver.execute_script('return document.readyState')).to eq('interactive')
+        end
+      end
+
       context 'with more than one window' do
         let!(:original_window) { driver.window_handle }
 

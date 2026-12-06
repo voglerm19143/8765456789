@@ -66,6 +66,13 @@ module Selenium
 
         class TestApp
           BASIC_AUTH_CREDENTIALS = %w[test test].freeze
+          # The image keeps the first page loading when the script replaces its navigation
+          REDIRECT_WHILE_LOADING = <<~HTML
+            <html><body>
+              <img src="sleep?time=3">
+              <script>setTimeout(() => { location.href = 'sleep?time=1'; }, 300);</script>
+            </body></html>
+          HTML
 
           def initialize(file_root)
             @static = Rack::File.new(file_root)
@@ -92,11 +99,24 @@ module Selenium
             when '/basicAuthRedirect'
               redirect_to_other_host(env)
             else
-              @static.call env
+              navigation_page(env) || @static.call(env)
             end
           end
 
           private
+
+          def navigation_page(env)
+            case env['PATH_INFO']
+            when '/slowImage'
+              time = Integer(Rack::Request.new(env).params['time'])
+              [200, {'Content-Type' => 'text/html'}, ["<html><body><img src=\"sleep?time=#{time}\"></body></html>"]]
+            when '/attachment'
+              [200, {'Content-Type' => 'text/plain', 'Content-Disposition' => 'attachment; filename="file.txt"'},
+               ['file']]
+            when '/redirectWhileLoading'
+              [200, {'Content-Type' => 'text/html'}, [REDIRECT_WHILE_LOADING]]
+            end
+          end
 
           def authorize(env)
             if authorized?(env)
