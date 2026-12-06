@@ -21,7 +21,7 @@ require_relative 'spec_helper'
 
 module Selenium
   module WebDriver
-    describe Timeouts, skip_unless: {bidi: false, reason: 'Not yet implemented with BiDi'} do
+    describe Timeouts do
       before do
         driver.navigate.to url_for('dynamic.html')
         driver.manage.timeouts.implicit_wait = 6
@@ -83,6 +83,20 @@ module Selenium
 
       describe 'page load' do
         it 'times out if page takes too long to load' do
+          expect { driver.navigate.to url_for('sleep?time=3') }.to raise_error(WebDriver::Error::TimeoutError)
+        end
+
+        it 'times out at the configured value' do
+          driver.manage.timeouts.page_load = 4
+          started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+          expect { driver.navigate.to url_for('sleep?time=8') }.to raise_error(WebDriver::Error::TimeoutError)
+          expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be_between(4, 7)
+        end
+
+        it 'times out at the value the session started with' do
+          driver = local_driver(timeouts: {page_load: 1000})
+
           expect { driver.navigate.to url_for('sleep?time=3') }.to raise_error(WebDriver::Error::TimeoutError)
         end
 

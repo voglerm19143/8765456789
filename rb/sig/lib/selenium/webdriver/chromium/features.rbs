@@ -22,6 +22,8 @@ module Selenium
       module Features
         include _Bridge
 
+        DEFER_PAGE_LOAD_WITH_BIDI: bool
+
         CHROMIUM_COMMANDS: Hash[Symbol, Array[Symbol | String]]
 
         def commands: (Symbol command) -> Array[Symbol | String]

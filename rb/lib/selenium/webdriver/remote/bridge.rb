@@ -84,21 +84,16 @@ module Selenium
             extend(BiDiConnection)
             extend(BiDiCommands)
 
+            if @deferred_page_load_strategy && @capabilities[:page_load_strategy] == 'none'
+              @capabilities[:page_load_strategy] = @deferred_page_load_strategy
+              extend(DeferredPageLoad)
+            end
+
             connect_bidi
           end
 
-          case @capabilities[:browser_name]
-          when 'chrome', 'chrome-headless-shell'
-            extend(WebDriver::Chrome::Features)
-          when 'firefox'
-            extend(WebDriver::Firefox::Features)
-          when 'msedge', 'MicrosoftEdge'
-            extend(WebDriver::Edge::Features)
-          when 'Safari', 'Safari Technology Preview'
-            extend(WebDriver::Safari::Features)
-          when 'internet explorer'
-            extend(WebDriver::IE::Features)
-          end
+          features = features_for(@capabilities[:browser_name])
+          extend(features) if features
         end
 
         #
@@ -699,9 +694,30 @@ module Selenium
             merged = always_match.merge(entry) do |key|
               raise ArgumentError, "#{key} is set in both alwaysMatch and firstMatch"
             end
-            top_level.merge(merged)
+            defer_page_load(top_level.merge(merged))
           end
           {capabilities: {firstMatch: first_match}}
+        end
+
+        def features_for(browser_name)
+          case browser_name
+          when 'chrome', 'chrome-headless-shell' then WebDriver::Chrome::Features
+          when 'firefox' then WebDriver::Firefox::Features
+          when 'msedge', 'MicrosoftEdge' then WebDriver::Edge::Features
+          when 'Safari', 'Safari Technology Preview' then WebDriver::Safari::Features
+          when 'internet explorer' then WebDriver::IE::Features
+          end
+        end
+
+        # The remote end is told not to wait on navigations and the binding applies the user's strategy instead
+        def defer_page_load(entry)
+          capabilities = entry.transform_keys(&:to_s)
+          strategy = (capabilities['pageLoadStrategy'] || 'normal').to_s
+          return entry unless capabilities['webSocketUrl'] && strategy != 'none'
+          return entry unless features_for(capabilities['browserName'])&.const_defined?(:DEFER_PAGE_LOAD_WITH_BIDI)
+
+          @deferred_page_load_strategy ||= strategy
+          capabilities.merge('pageLoadStrategy' => 'none')
         end
       end # Bridge
     end # Remote

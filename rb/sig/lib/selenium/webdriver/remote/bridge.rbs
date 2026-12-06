@@ -40,6 +40,8 @@ module Selenium
 
         @escaper: untyped
 
+        @deferred_page_load_strategy: String?
+
         include Atoms
         include BiDi::Protocol::Domains
 
@@ -276,6 +278,10 @@ module Selenium
         def shadow_root_id_from: (untyped id) -> untyped
 
         def prepare_capabilities_payload: (untyped capabilities) -> { capabilities: untyped }
+
+        def features_for: (String? browser_name) -> Module?
+
+        def defer_page_load: (Hash[untyped, untyped] entry) -> Hash[untyped, untyped]
 
         def convert_locator: (untyped how, untyped what) -> ::Array[untyped]
 

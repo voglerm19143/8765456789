@@ -21,6 +21,10 @@ module Selenium
   module WebDriver
     module Chromium
       module Features
+        # ChromeDriver does not deliver a BiDi network handler's reply while it waits on a navigation:
+        # https://issues.chromium.org/issues/425906330
+        DEFER_PAGE_LOAD_WITH_BIDI = true
+
         CHROMIUM_COMMANDS = {
           launch_app: [:post, 'session/:session_id/chromium/launch_app'],
           get_network_conditions: [:get, 'session/:session_id/chromium/network_conditions'],
